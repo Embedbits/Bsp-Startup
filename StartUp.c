@@ -12,9 +12,13 @@
 #include "Nvic_Port.h"                      /* NVIC module public interface   */
 #include "Rcc_Port.h"                       /* RCC module public interface    */
 #include "BspMain.h"                        /* BSP main function              */
+#if defined(STARTUP_CORE_SYSTEM) || \
+    defined(STARTUP_CORE_WAITING)
+#include "CoreSync_Port.h"                  /* Start synchronization of cores */
+#endif
 /* ============================== TYPEDEFS ================================== */
 
-typedef void (* startUp_void_func_t)( void );
+typedef void (* startUp_VoidFunc_t)( void );
 
 /* ======================== FORWARD DECLARATIONS ============================ */
 
@@ -97,10 +101,24 @@ void StartUp_Handler( void )
     /* 4: Execute static class constructors (after FPU is enabled) */
     StartUp_RunClassConstructors();
 
+#if defined(STARTUP_CORE_WAITING)
+    /* 5: Waiting core of a multi-core project - waits until the system core has configured the supply and the
+     *    clocks, then only the SysTick of the core (the RCC configuration of the chip is not changed) */
+    rcc_ConfigStruct_t defaultClockConfig;
+    CoreSync_Wait_SystemReady();
+    (void)Rcc_Get_DefaultConfig( &defaultClockConfig );
+    (void)Rcc_Set_SysTickInterval( defaultClockConfig.SysTickInterval );
+#else
     /* 5: Initialize default clock */
     rcc_ConfigStruct_t defaultClockConfig;
     Rcc_Get_DefaultConfig( &defaultClockConfig );
     Rcc_Init( &defaultClockConfig );
+#endif
+
+#if defined(STARTUP_CORE_SYSTEM)
+    /* System core of a multi-core project - system ready signalled to the waiting cores */
+    (void)CoreSync_Set_SystemReady();
+#endif
 
     /* Prevent compiler optimization */
     __asm volatile("":::"memory");
@@ -156,19 +174,19 @@ __attribute__(( weak )) void _fini( void )
  */
 static void StartUp_RunClassConstructors( void )
 {
-    extern const startUp_void_func_t __preinit_array_start[];
-    extern const startUp_void_func_t __preinit_array_end[];
+    extern const startUp_VoidFunc_t __preinit_array_start[];
+    extern const startUp_VoidFunc_t __preinit_array_end[];
 
-    extern const startUp_void_func_t __init_array_start[];
-    extern const startUp_void_func_t __init_array_end[];
+    extern const startUp_VoidFunc_t __init_array_start[];
+    extern const startUp_VoidFunc_t __init_array_end[];
 
-    for( const startUp_void_func_t* preinitAddr = __preinit_array_start; preinitAddr < __preinit_array_end; preinitAddr++ )
+    for( const startUp_VoidFunc_t* preinitAddr = __preinit_array_start; preinitAddr < __preinit_array_end; preinitAddr++ )
     {
         (*preinitAddr)();
     }
 
 
-    for( const startUp_void_func_t* constructorAddr = __init_array_start; constructorAddr < __init_array_end; constructorAddr++ )
+    for( const startUp_VoidFunc_t* constructorAddr = __init_array_start; constructorAddr < __init_array_end; constructorAddr++ )
     {
         (*constructorAddr)();
     }
@@ -180,10 +198,10 @@ static void StartUp_RunClassConstructors( void )
  */
 static void StartUp_RunClassDestructors( void )
 {
-    extern const startUp_void_func_t __fini_array_start[];
-    extern const startUp_void_func_t __fini_array_end[];
+    extern const startUp_VoidFunc_t __fini_array_start[];
+    extern const startUp_VoidFunc_t __fini_array_end[];
 
-    for( const startUp_void_func_t* destructorAddr = __fini_array_start; destructorAddr < __fini_array_end; destructorAddr++ )
+    for( const startUp_VoidFunc_t* destructorAddr = __fini_array_start; destructorAddr < __fini_array_end; destructorAddr++ )
     {
         (*destructorAddr)();
     }
@@ -207,13 +225,13 @@ static void StartUp_InitGlobalVariables( void )
     /* Ending address of .data section in RAM */
     extern uint32_t _edata;
 
-    uint32_t* dst_base = &_sdata;
-    uint32_t* src_base = &_sidata;
+    uint32_t* dstBase = &_sdata;
+    uint32_t* srcBase = &_sidata;
     uint32_t size = (&_edata - &_sdata);
 
     for( uint32_t dataIndex = 0u; dataIndex < size; dataIndex++ )
     {
-        dst_base[dataIndex] = src_base[dataIndex];
+        dstBase[dataIndex] = srcBase[dataIndex];
     }
 }
 
@@ -233,12 +251,12 @@ static void StartUp_InitNullGlobalVariables( void )
     /* Ending address of .bss section in RAM memory */
     extern uint32_t _ebss;
 
-    uint32_t* bss_base = &_sbss;
+    uint32_t* bssBase = &_sbss;
     uint32_t size = (&_ebss - &_sbss);
 
     for( uint32_t dataIndex = 0u; dataIndex < size; dataIndex++ )
     {
-        bss_base[dataIndex] = 0u;
+        bssBase[dataIndex] = 0u;
     }
 }
 

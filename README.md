@@ -31,6 +31,24 @@ The StartUp module is responsible for setting up the essential environment requi
   - `.bss` – zero-initialized in RAM
 - Custom initialization functions may be provided for clock setup or peripheral preparation.
 
+## Multi-core MCU
+
+Every core has its own project; the project gives the core of the project (`TARGET_CORE`) and the cores running on
+the MCU (`TARGET_CORES`).
+
+With more than one core in `TARGET_CORES` the **first core of the list is the system core**, the others are waiting
+cores (`TARGET_CORES` `"CM7;CM4"`: system core Cortex-M7, waiting core Cortex-M4). The projects of all cores have to
+give the cores in the same order.
+
+The cores synchronize the start by the module `CoreSync` (`Mcal/Core`) of the MCU family: the system core initializes
+the system and then calls `CoreSync_Set_SystemReady()`, a waiting core waits (without a limit) in
+`CoreSync_Wait_SystemReady()` and sets only its SysTick. How the cores synchronize (STM32H7: HSEM semaphore 0, reserved
+for it) is described in the README of `CoreSync`.
+
+STM32H745 / H747 / H755 / H757: the boot of the cores after reset (option bytes `BCM7` / `BCM4`) is an option byte of
+the project: the platform takes an empty `OPTION_BYTE_BCM7` / `OPTION_BYTE_BCM4` of the project of a core from
+`TARGET_CORES` and its flash writes it (option bytes of EmBi_Platform).
+
 ## Dependencies
 
 - CMSIS (ARM Cortex-M core support)

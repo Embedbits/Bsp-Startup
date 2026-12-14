@@ -9,8 +9,8 @@
  */
 
 
-#ifndef BSP_STARTUP_STARTUP_PORT_H_
-#define BSP_STARTUP_STARTUP_PORT_H_
+#ifndef BSP_STARTUP_STARTUP_PORT_H
+#define BSP_STARTUP_STARTUP_PORT_H
 /* ============================= INCLUDES =================================== */
 #include "StartUp_Types.h"                  /* Module types definitions       */
 /* ============================= TYPEDEFS =================================== */
@@ -26,5 +26,5 @@
 startUp_ModuleVersion_t     StartUp_Get_ModuleVersion   ( void );
 void                        StartUp_Handler             ( void );
 
-#endif /* BSP_STARTUP_STARTUP_PORT_H_ */
+#endif /* BSP_STARTUP_STARTUP_PORT_H */
 

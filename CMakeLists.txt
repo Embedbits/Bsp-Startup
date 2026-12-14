@@ -42,6 +42,19 @@ set( StartUp_PrivateDependentLibs
     BspMain_Lib
 )
 
+# Multi-core project - the first core of TARGET_CORES initializes the system, the other cores wait for it (CoreSync)
+set(StartUp_CoreRole "")
+list(LENGTH TARGET_CORES STARTUP_CORES_COUNT)
+if(STARTUP_CORES_COUNT GREATER 1)
+    list(APPEND StartUp_PrivateDependentLibs CoreSync_Lib)
+    list(GET TARGET_CORES 0 STARTUP_SYSTEM_CORE)
+    if(TARGET_CORE STREQUAL STARTUP_SYSTEM_CORE)
+        set(StartUp_CoreRole STARTUP_CORE_SYSTEM)
+    else()
+        set(StartUp_CoreRole STARTUP_CORE_WAITING)
+    endif()
+endif()
+
 
 #========================== Library generation ================================#
 # Create library
@@ -55,6 +68,10 @@ target_link_libraries( StartUp_Lib
     PRIVATE 
         ${StartUp_PrivateDependentLibs}
 )
+
+
+# Role of the core in a multi-core project (empty in a single-core project)
+target_compile_definitions(StartUp_Lib PRIVATE ${StartUp_CoreRole})
 
 
 # Set public headers directory path in build folder

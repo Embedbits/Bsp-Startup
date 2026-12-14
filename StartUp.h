@@ -6,8 +6,8 @@
  */
 
 
-#ifndef BSP_STARTUP_STARTUP_H_
-#define BSP_STARTUP_STARTUP_H_
+#ifndef BSP_STARTUP_STARTUP_H
+#define BSP_STARTUP_STARTUP_H
 /* ============================= INCLUDES =================================== */
 #include "StartUp_Types.h"                  /* Module types definitions       */
 /* ============================= TYPEDEFS =================================== */
@@ -20,5 +20,5 @@
 
 /* ======================== EXPORTED FUNCTIONS ============================== */
 
-#endif /* BSP_STARTUP_STARTUP_H_ */
+#endif /* BSP_STARTUP_STARTUP_H */
 
